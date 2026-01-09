@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Pregnancy Due Date Pro</title>
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--card);
+            width: 100%;
+            max-width: 800px;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.04);
+            position: relative;
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 30px;
+            letter-spacing: -1px;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .input-group { display: flex; flex-direction: column; }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        input {
+            padding: 14px;
+            border: 2px solid #f1f5f9;
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            background: #f8fafc;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .btn-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .btn-calc { background: var(--primary); color: white; }
+        .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(99,102,241,0.3); }
+
+        .btn-copy { background: #f1f5f9; color: var(--text); }
+        .btn-pdf { background: #0f172a; color: white; }
+        .btn-img { background: #ec4899; color: white; }
+        
+        button:hover { opacity: 0.9; transform: scale(1.02); }
+
+        #result-section {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f8fafc;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #f1f5f9;
+            text-align: center;
+        }
+
+        .stat-card h3 { margin: 0; font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; }
+        .stat-card p { margin: 8px 0 0; font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+
+        .chart-wrapper {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #f1f5f9;
+            height: 250px;
+        }
+
+        @media (max-width: 600px) {
+            .btn-container { grid-template-columns: 1fr; }
+            .input-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="capture-area">
+    <h1>🐣 Pregnancy AI</h1>
+
+    <div class="input-grid">
+        <div class="input-group">
+            <label>Last Period Start Date</label>
+            <input type="date" id="lmp-date">
+        </div>
+        <div class="input-group">
+            <label>Cycle Length (Days)</label>
+            <input type="number" id="cycle-length" value="28">
+        </div>
+    </div>
+
+    <div class="btn-container">
+        <button class="btn-calc" onclick="calculate()">Calculate</button>
+        <button class="btn-copy" onclick="copyResult()">Copy</button>
+        <button class="btn-pdf" onclick="exportPDF()">PDF</button>
+        <button class="btn-img" onclick="exportImage()">Image</button>
+    </div>
+
+    <div id="result-section">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Due Date</h3>
+                <p id="due-date-text">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>Current Progress</h3>
+                <p id="progress-text">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>Days Remaining</h3>
+                <p id="days-left-text">-</p>
+            </div>
+            <div class="stat-card">
+                <h3>Conception Date</h3>
+                <p id="conception-text">-</p>
+            </div>
+        </div>
+
+        <div class="chart-wrapper">
+            <canvas id="pregnancyChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    let myChart = null;
+
+    // Enter Key Support
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') calculate();
+    });
+
+    function calculate() {
+        const lmpInput = document.getElementById('lmp-date').value;
+        const cycleLength = parseInt(document.getElementById('cycle-length').value) || 28;
+
+        if (!lmpInput) return alert("Please select a date!");
+
+        const lmpDate = new Date(lmpInput);
+        const dueDate = new Date(lmpDate);
+        dueDate.setDate(dueDate.getDate() + 280 + (cycleLength - 28));
+
+        const today = new Date();
+        const diffDays = Math.ceil((today - lmpDate) / (1000 * 60 * 60 * 24));
+        const weeks = Math.floor(diffDays / 7);
+        const days = diffDays % 7;
+        const remaining = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+
+        document.getElementById('result-section').style.display = 'block';
+        document.getElementById('due-date-text').innerText = dueDate.toDateString();
+        document.getElementById('progress-text').innerText = `${weeks}w ${days}d`;
+        document.getElementById('days-left-text').innerText = remaining > 0 ? remaining : "0";
+        document.getElementById('conception-text').innerText = new Date(lmpDate.getTime() + (14 + (cycleLength-28)) * 86400000).toDateString();
+
+        renderChart(weeks);
+    }
+
+    function renderChart(weeks) {
+        const ctx = document.getElementById('pregnancyChart').getContext('2d');
+        if (myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'Remaining'],
+                datasets: [{
+                    data: [weeks > 40 ? 40 : weeks, weeks > 40 ? 0 : 40 - weeks],
+                    backgroundColor: ['#6366f1', '#f1f5f9'],
+                    borderWidth: 0
+                }]
+            },
+            options: { 
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                animation: { duration: 0 } // Animation off for clean screenshot
+            }
+        });
+    }
+
+    function copyResult() {
+        const res = `Due Date: ${document.getElementById('due-date-text').innerText}\nProgress: ${document.getElementById('progress-text').innerText}`;
+        navigator.clipboard.writeText(res);
+        alert("Copied!");
+    }
+
+    // Pro Screenshot Method for PDF
+    async function exportPDF() {
+        const { jsPDF } = window.jspdf;
+        const element = document.getElementById('capture-area');
+        
+        // Take High-Res Screenshot
+        const canvas = await html2canvas(element, { 
+            scale: 3, // High resolution scale
+            useCORS: true,
+            backgroundColor: "#f8fafc"
+        });
+        
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = (canvas.height * pageWidth) / canvas.width;
+        
+        pdf.addImage(imgData, 'PNG', 0, 10, pageWidth, pageHeight);
+        pdf.save('Pregnancy_Report.pdf');
+    }
+
+    // Direct Screenshot Image Save
+    async function exportImage() {
+        const element = document.getElementById('capture-area');
+        const canvas = await html2canvas(element, { scale: 3, backgroundColor: "#f8fafc" });
+        const link = document.createElement('a');
+        link.download = 'Pregnancy_Report.png';
+        link.href = canvas.toDataURL();
+        link.click();
+    }
+</script>
+
+</body>
+</html>
